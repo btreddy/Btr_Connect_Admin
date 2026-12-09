@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import gspread
 from oauth2client.service_account import ServiceAccountCredentials
+import json
 
 # -- SETUP --
 st.set_page_config(page_title="BTR Connect Admin", page_icon="📊", layout="wide")
@@ -11,11 +12,10 @@ st.title("🎯 BTR Connect Command Center")
 scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
 
 try:
-    # 1. Check if running on Streamlit Cloud (uses secrets)
-    if "gcp_service_account" in st.secrets:
-        creds_dict = dict(st.secrets["gcp_service_account"])
-        # Fix private key formatting for Streamlit Cloud
-        creds_dict["private_key"] = creds_dict["private_key"].replace("\\n", "\n")
+    # 1. Check if running on Streamlit Cloud
+    if "gcp_json" in st.secrets:
+        # Parse the raw JSON string from secrets
+        creds_dict = json.loads(st.secrets["gcp_json"])
         creds = ServiceAccountCredentials.from_json_keyfile_dict(creds_dict, scope)
     
     # 2. Fallback for local testing on your PC
@@ -24,8 +24,9 @@ try:
         
     client = gspread.authorize(creds)
     
-    # REPLACE THIS WITH YOUR GOOGLE SHEET URL (Same one you used locally)
-    SHEET_URL = "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID_HERE/edit"
+    # ⚠️ REPLACE THIS WITH YOUR ACTUAL GOOGLE SHEET URL ⚠️
+    SHEET_URL = "https://docs.google.com/spreadsheets/d/1qiKiThjzQMRHNedC4VAHKnw5AOSP_Y2cs_XXVRT66Ck/edit"
+    
     sheet = client.open_by_url(SHEET_URL)
     
 except Exception as e:
@@ -35,13 +36,11 @@ except Exception as e:
 # -- DASHBOARD UI --
 st.sidebar.header("Navigation")
 page = st.sidebar.radio("Go to", ["RSVP Management", "Manage Agenda", "Manage Speakers", "Settings"])
-# ... (The rest of your code stays exactly the same)
 
 if page == "RSVP Management":
     st.header("📋 RSVP List")
     st.write("Accept, reject, or download attendee data.")
     
-    # Fetch RSVPs
     rsvp_sheet = sheet.worksheet("RSVPs")
     data = rsvp_sheet.get_all_records()
     
@@ -50,7 +49,6 @@ if page == "RSVP Management":
     else:
         df = pd.DataFrame(data)
         
-        # Interactive Data Editor
         edited_df = st.data_editor(
             df,
             column_config={
@@ -67,7 +65,6 @@ if page == "RSVP Management":
         col1, col2 = st.columns(2)
         with col1:
             if st.button("💾 Save Changes to Google Sheets"):
-                # Push updates back to Google Sheets
                 rsvp_sheet.update([edited_df.columns.values.tolist()] + edited_df.values.tolist())
                 st.success("Statuses updated successfully!")
                 st.rerun()
