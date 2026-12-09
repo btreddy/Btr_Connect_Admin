@@ -9,19 +9,33 @@ st.title("🎯 BTR Connect Command Center")
 
 # Authenticate with Google Sheets
 scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
+
 try:
-    creds = ServiceAccountCredentials.from_json_keyfile_name("credentials.json", scope)
+    # 1. Check if running on Streamlit Cloud (uses secrets)
+    if "gcp_service_account" in st.secrets:
+        creds_dict = dict(st.secrets["gcp_service_account"])
+        # Fix private key formatting for Streamlit Cloud
+        creds_dict["private_key"] = creds_dict["private_key"].replace("\\n", "\n")
+        creds = ServiceAccountCredentials.from_json_keyfile_dict(creds_dict, scope)
+    
+    # 2. Fallback for local testing on your PC
+    else:
+        creds = ServiceAccountCredentials.from_json_keyfile_name("credentials.json", scope)
+        
     client = gspread.authorize(creds)
-    # REPLACE THIS WITH YOUR GOOGLE SHEET URL
-    SHEET_URL = "https://docs.google.com/spreadsheets/d/1qiKiThjzQMRHNedC4VAHKnw5AOSP_Y2cs_XXVRT66Ck/edit"
+    
+    # REPLACE THIS WITH YOUR GOOGLE SHEET URL (Same one you used locally)
+    SHEET_URL = "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID_HERE/edit"
     sheet = client.open_by_url(SHEET_URL)
+    
 except Exception as e:
-    st.error(f"Failed to connect to Google Sheets. Check your credentials.json and Sheet URL. Error: {e}")
+    st.error(f"Failed to connect to Google Sheets. Error: {e}")
     st.stop()
 
 # -- DASHBOARD UI --
 st.sidebar.header("Navigation")
 page = st.sidebar.radio("Go to", ["RSVP Management", "Manage Agenda", "Manage Speakers", "Settings"])
+# ... (The rest of your code stays exactly the same)
 
 if page == "RSVP Management":
     st.header("📋 RSVP List")
