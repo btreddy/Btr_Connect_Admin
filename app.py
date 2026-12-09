@@ -14,7 +14,7 @@ scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/au
 try:
     # 1. Check if running on Streamlit Cloud
     if "gcp_json" in st.secrets:
-        # Parse the raw JSON string from secrets
+        # Parse the single-line JSON string from secrets
         creds_dict = json.loads(st.secrets["gcp_json"])
         creds = ServiceAccountCredentials.from_json_keyfile_dict(creds_dict, scope)
     
